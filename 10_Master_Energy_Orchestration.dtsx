@@ -1,0 +1,366 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="ENERGY-SERVER"
+  DTS:CreatorName="ENERGY\SSISUser"
+  DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678901}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Master_Energy_Orchestrator"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{J0K1L2M3-N4O5-6789-DEFA-012345678901}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[EnergyDW]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678902}"
+      DTS:ObjectName="EnergyDW">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=EnergyUtilitiesDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678903}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ExecutionMode">
+      <DTS:VariableValue
+        DTS:DataType="8">FULL_REFRESH</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678904}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ProcessingDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678905}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="TotalRecordsProcessed">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Initialize Processing"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Initialize processing environment and logging"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678906}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Initialize Processing"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{J0K1L2M3-N4O5-6789-DEFA-012345678902}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[InitializeEnergyProcessing] @ExecutionMode = ?, @ProcessingDate = ?"
+          SQLTask:ParameterMapping="0,Input,User::ExecutionMode,8,-1;1,Input,User::ProcessingDate,135,-1;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Data Extraction Phase"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute smart meter data extraction"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678907}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Extraction Phase">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>01_Extract_Smart_Meter_Data.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Grid Operations Extraction"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Extract grid operations data"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678908}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Grid Operations Extraction">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>02_Extract_Grid_Operations.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Weather Data Extraction"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Extract weather data"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678909}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Weather Data Extraction">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>03_Extract_Weather_Data.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Market Data Extraction"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Extract market data"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678910}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Market Data Extraction">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>04_Extract_Market_Data.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Analytics Phase"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute demand forecasting"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678911}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Analytics Phase">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>05_Demand_Forecasting.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Grid Optimization"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute grid optimization"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678912}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Grid Optimization">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>06_Grid_Optimization.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Customer Analytics"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute customer analytics"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678913}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Customer Analytics">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>07_Customer_Analytics.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Renewable Integration"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute renewable integration"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678914}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Renewable Integration">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>08_Renewable_Integration.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Sustainability Reporting"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute sustainability reporting"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678915}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Sustainability Reporting">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>09_Sustainability_Reporting.dtsx</PackageName>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Finalize Processing"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Finalize processing and update statistics"
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678916}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Finalize Processing"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{J0K1L2M3-N4O5-6789-DEFA-012345678902}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[FinalizeEnergyProcessing]"
+          SQLTask:ResultType="ResultSetType_SingleRow">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="TotalRecords"
+            SQLTask:DtsVariableName="User::TotalRecordsProcessed" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678917}"
+      DTS:From="Package\Initialize Processing"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Data Extraction Phase" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678918}"
+      DTS:From="Package\Initialize Processing"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1"
+      DTS:To="Package\Grid Operations Extraction" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678919}"
+      DTS:From="Package\Initialize Processing"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 2"
+      DTS:To="Package\Weather Data Extraction" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 3]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678920}"
+      DTS:From="Package\Initialize Processing"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 3"
+      DTS:To="Package\Market Data Extraction" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 4]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678921}"
+      DTS:From="Package\Data Extraction Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 4"
+      DTS:To="Package\Analytics Phase" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 5]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678922}"
+      DTS:From="Package\Grid Operations Extraction"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 5"
+      DTS:To="Package\Analytics Phase" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 6]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678923}"
+      DTS:From="Package\Weather Data Extraction"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 6"
+      DTS:To="Package\Analytics Phase" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 7]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678924}"
+      DTS:From="Package\Market Data Extraction"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 7"
+      DTS:To="Package\Analytics Phase" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 8]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678925}"
+      DTS:From="Package\Analytics Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 8"
+      DTS:To="Package\Grid Optimization" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 9]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678926}"
+      DTS:From="Package\Analytics Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 9"
+      DTS:To="Package\Customer Analytics" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 10]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678927}"
+      DTS:From="Package\Analytics Phase"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 10"
+      DTS:To="Package\Renewable Integration" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 11]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678928}"
+      DTS:From="Package\Grid Optimization"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 11"
+      DTS:To="Package\Sustainability Reporting" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 12]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678929}"
+      DTS:From="Package\Customer Analytics"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 12"
+      DTS:To="Package\Sustainability Reporting" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 13]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678930}"
+      DTS:From="Package\Renewable Integration"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 13"
+      DTS:To="Package\Sustainability Reporting" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 14]"
+      DTS:CreationName=""
+      DTS:DTSID="{J0K1L2M3-N4O5-6789-DEFA-012345678931}"
+      DTS:From="Package\Sustainability Reporting"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 14"
+      DTS:To="Package\Finalize Processing" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

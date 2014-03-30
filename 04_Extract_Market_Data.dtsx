@@ -1,0 +1,394 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="ENERGY-SERVER"
+  DTS:CreatorName="ENERGY\SSISUser"
+  DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012345}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Extract_Market_Data"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{D4E5F6G7-H8I9-0123-DEFA-456789012345}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[ISO_Market_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012346}"
+      DTS:ObjectName="ISO_Market_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=MARKET-SERVER;Initial Catalog=EnergyMarket;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[EnergyDW_Destination]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012347}"
+      DTS:ObjectName="EnergyDW_Destination">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=EnergyUtilitiesDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[Market_API]"
+      DTS:CreationName="HTTP"
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012348}"
+      DTS:ObjectName="Market_API">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="https://api.eia.gov/v2/electricity/rto/region-data" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012349}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="MarketRegion">
+      <DTS:VariableValue
+        DTS:DataType="8">PJM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012350}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="PriceRecordsProcessed">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Extract Real-Time Prices"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract real-time energy market prices and demand response data"
+      DTS:DTSID="{D4E5F6G7-H8I9-0123-DEFA-456789012351}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Real-Time Prices"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Market Price Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[dbo].[RealTimePrices]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    MarketRegion,
+    PricingNode,
+    Timestamp,
+    LMP_Price,
+    Energy_Price,
+    Congestion_Price,
+    Loss_Price,
+    Demand_MW,
+    Supply_MW,
+    Reserve_MW,
+    Regulation_Price,
+    Spinning_Reserve_Price,
+    Non_Spinning_Reserve_Price,
+    CreatedDate
+FROM RealTimePrices 
+WHERE CreatedDate >= DATEADD(HOUR, -1, GETDATE())
+    AND MarketRegion = ?
+ORDER BY Timestamp DESC</property>
+                <property
+                  dataType="System.String"
+                  description="The variable that contains the SQL command to be executed."
+                  name="SqlCommandVariable"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode">2</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{D4E5F6G7-H8I9-0123-DEFA-456789012349},,8;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[ISO_Market_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[ISO_Market_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate market analytics and price volatility"
+              name="Calculate Market Metrics"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Price volatility indicator"
+                  expressionType="Notify"
+                  name="PriceVolatility">ABS(LMP_Price - 50) / 50</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Supply-demand ratio"
+                  expressionType="Notify"
+                  name="SupplyDemandRatio">Supply_MW / Demand_MW</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Market stress indicator"
+                  expressionType="Notify"
+                  name="MarketStress">LMP_Price > 100 || Reserve_MW < 1000 ? "HIGH" : (LMP_Price > 75 || Reserve_MW < 2000 ? "MEDIUM" : "LOW")</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Processing timestamp"
+                  expressionType="Notify"
+                  name="ProcessedDate">GETDATE()</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.ConditionalSplit"
+              contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Route data based on price thresholds"
+              name="Price Threshold Split"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="High Price Alert"
+                  name="DefaultOutputName">High Price Alert</property>
+              </properties>
+              <outputs>
+                <output
+                  refId="3"
+                  name="High Price Alert"
+                  exclusionGroup="1"
+                  synchronousInputId="3">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for high price alerts"
+                      name="Expression">LMP_Price > 150</property>
+                    <property
+                      dataType="System.String"
+                      description="Friendly expression for high price alerts"
+                      name="FriendlyExpression">LMP_Price > 150</property>
+                  </properties>
+                </output>
+                <output
+                  refId="4"
+                  name="Normal Price"
+                  exclusionGroup="1"
+                  synchronousInputId="3">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for normal prices"
+                      name="Expression">LMP_Price <= 150</property>
+                    <property
+                      dataType="System.String"
+                      description="Friendly expression for normal prices"
+                      name="FriendlyExpression">LMP_Price <= 150</property>
+                  </properties>
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="4"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Market Data Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out. A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[staging].[MarketData]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode">0</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="4"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="5"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Price Alert Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out. A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[alerts].[PriceAlerts]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode">0</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="5"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Market Price Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Calculated Metrics Output"
+              startId="2" />
+            <path
+              refId="3"
+              endId="4"
+              name="Normal Price"
+              startId="3" />
+            <path
+              refId="4"
+              endId="5"
+              name="High Price Alert"
+              startId="3" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+</DTS:Executable>

@@ -1,0 +1,392 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="ENERGY-SERVER"
+  DTS:CreatorName="ENERGY\SSISUser"
+  DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567890}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Sustainability_Reporting"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{I9J0K1L2-M3N4-5678-CDEF-901234567890}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[EnergyDW_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567891}"
+      DTS:ObjectName="EnergyDW_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=EnergyUtilitiesDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[Reporting_Destination]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567892}"
+      DTS:ObjectName="Reporting_Destination">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=REPORT-SERVER;Initial Catalog=SustainabilityReports;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567893}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ReportingPeriod">
+      <DTS:VariableValue
+        DTS:DataType="8">MONTHLY</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567894}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="CarbonReduction">
+      <DTS:VariableValue
+        DTS:DataType="5">0.0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Calculate Carbon Emissions"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Calculate carbon emissions and environmental impact metrics"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567895}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Calculate Carbon Emissions"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Energy Generation Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">WITH EnergyMix AS (
+    SELECT 
+        DATEPART(YEAR, g.Timestamp) as ReportYear,
+        DATEPART(MONTH, g.Timestamp) as ReportMonth,
+        'FOSSIL' as EnergySource,
+        SUM(g.Generation_MW) as TotalGeneration_MW,
+        0.85 as EmissionFactor_CO2_per_MWh  -- Coal/Natural Gas average
+    FROM fact.FossilGeneration g
+    WHERE g.Timestamp >= DATEADD(MONTH, -12, GETDATE())
+    GROUP BY DATEPART(YEAR, g.Timestamp), DATEPART(MONTH, g.Timestamp)
+    
+    UNION ALL
+    
+    SELECT 
+        DATEPART(YEAR, s.Timestamp) as ReportYear,
+        DATEPART(MONTH, s.Timestamp) as ReportMonth,
+        'SOLAR' as EnergySource,
+        SUM(s.ActualGeneration_MW) as TotalGeneration_MW,
+        0.05 as EmissionFactor_CO2_per_MWh  -- Solar lifecycle emissions
+    FROM fact.SolarGeneration s
+    WHERE s.Timestamp >= DATEADD(MONTH, -12, GETDATE())
+    GROUP BY DATEPART(YEAR, s.Timestamp), DATEPART(MONTH, s.Timestamp)
+    
+    UNION ALL
+    
+    SELECT 
+        DATEPART(YEAR, w.Timestamp) as ReportYear,
+        DATEPART(MONTH, w.Timestamp) as ReportMonth,
+        'WIND' as EnergySource,
+        SUM(w.ActualGeneration_MW) as TotalGeneration_MW,
+        0.02 as EmissionFactor_CO2_per_MWh  -- Wind lifecycle emissions
+    FROM fact.WindGeneration w
+    WHERE w.Timestamp >= DATEADD(MONTH, -12, GETDATE())
+    GROUP BY DATEPART(YEAR, w.Timestamp), DATEPART(MONTH, w.Timestamp)
+    
+    UNION ALL
+    
+    SELECT 
+        DATEPART(YEAR, h.Timestamp) as ReportYear,
+        DATEPART(MONTH, h.Timestamp) as ReportMonth,
+        'HYDRO' as EnergySource,
+        SUM(h.Generation_MW) as TotalGeneration_MW,
+        0.01 as EmissionFactor_CO2_per_MWh  -- Hydro lifecycle emissions
+    FROM fact.HydroGeneration h
+    WHERE h.Timestamp >= DATEADD(MONTH, -12, GETDATE())
+    GROUP BY DATEPART(YEAR, h.Timestamp), DATEPART(MONTH, h.Timestamp)
+)
+SELECT 
+    ReportYear,
+    ReportMonth,
+    EnergySource,
+    TotalGeneration_MW,
+    EmissionFactor_CO2_per_MWh,
+    TotalGeneration_MW * EmissionFactor_CO2_per_MWh as CO2_Emissions_Tons,
+    SUM(TotalGeneration_MW) OVER (PARTITION BY ReportYear, ReportMonth) as TotalGeneration_All,
+    TotalGeneration_MW / SUM(TotalGeneration_MW) OVER (PARTITION BY ReportYear, ReportMonth) as GenerationMixPercent
+FROM EnergyMix
+ORDER BY ReportYear DESC, ReportMonth DESC, EnergySource</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate sustainability metrics"
+              name="Calculate Sustainability Metrics"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Renewable energy percentage"
+                  expressionType="Notify"
+                  name="RenewablePercent">EnergySource != "FOSSIL" ? GenerationMixPercent : 0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Carbon intensity per MWh"
+                  expressionType="Notify"
+                  name="CarbonIntensity">CO2_Emissions_Tons / TotalGeneration_MW</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Environmental impact score"
+                  expressionType="Notify"
+                  name="EnvironmentalScore">EnergySource == "FOSSIL" ? 1 : (EnergySource == "SOLAR" ? 9 : (EnergySource == "WIND" ? 10 : 8))</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Sustainability rating"
+                  expressionType="Notify"
+                  name="SustainabilityRating">RenewablePercent > 0.5 ? "EXCELLENT" : (RenewablePercent > 0.3 ? "GOOD" : (RenewablePercent > 0.15 ? "FAIR" : "POOR"))</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.Aggregate"
+              contactInfo="Aggregate;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Aggregate sustainability metrics by reporting period"
+              name="Aggregate by Period"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the default string comparison flags used by the transformation."
+                  name="Keys">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the default string comparison flags used by the transformation."
+                  name="CountDistinctKeys">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the number of keys expected on input."
+                  name="KeyScale">-1</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the number of count distinct keys expected on input."
+                  name="CountDistinctScale">-1</property>
+              </properties>
+            </component>
+            <component
+              refId="4"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Sustainability Metrics Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[fact].[SustainabilityMetrics]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="4"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Energy Generation Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Sustainability Metrics Output"
+              startId="2" />
+            <path
+              refId="3"
+              endId="4"
+              name="Aggregated Metrics Output"
+              startId="3" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Generate ESG Reports"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Generate Environmental, Social, and Governance (ESG) reports"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567896}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Generate ESG Reports"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{I9J0K1L2-M3N4-5678-CDEF-901234567892}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[GenerateESGReports] @ReportingPeriod = ?"
+          SQLTask:ParameterMapping="0,Input,User::ReportingPeriod,8,-1;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Export Regulatory Reports"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Export regulatory compliance reports"
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567897}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Export Regulatory Reports"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Regulatory Data Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    r.ReportID,
+    r.ReportType,
+    r.ReportingPeriod,
+    r.SubmissionDate,
+    r.RegulatoryBody,
+    r.ComplianceStatus,
+    r.TotalEmissions_CO2,
+    r.RenewableEnergyPercent,
+    r.EnergyEfficiencyRating,
+    r.GridReliabilityScore,
+    r.CustomerSatisfactionScore,
+    r.SafetyIncidents,
+    r.EnvironmentalViolations,
+    r.RegulatoryFines,
+    r.ComplianceCertifications,
+    CASE 
+        WHEN r.ComplianceStatus = 'COMPLIANT' AND r.EnvironmentalViolations = 0 THEN 'EXCELLENT'
+        WHEN r.ComplianceStatus = 'COMPLIANT' AND r.EnvironmentalViolations <= 2 THEN 'GOOD'
+        WHEN r.ComplianceStatus = 'MINOR_ISSUES' THEN 'FAIR'
+        ELSE 'POOR'
+    END as OverallRating
+FROM RegulatoryReports r
+WHERE r.ReportingPeriod >= DATEADD(YEAR, -2, GETDATE())
+ORDER BY r.SubmissionDate DESC</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[Reporting_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[Reporting_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.FlatFileDestination"
+              contactInfo="Flat File Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+              description="Flat File Destination"
+              name="CSV Export Destination"
+              usesDispositions="true"
+              version="1">
+              <properties>
+                <property
+                  dataType="System.Boolean"
+                  description="Specifies whether the data will overwrite or append to the destination file."
+                  name="Overwrite">true</property>
+                <property
+                  dataType="System.Null"
+                  description="Specifies the text to write to the destination file before any data is written."
+                  name="Header" />
+              </properties>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Regulatory Data Output"
+              startId="1" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567898}"
+      DTS:From="Package\Calculate Carbon Emissions"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Generate ESG Reports" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{I9J0K1L2-M3N4-5678-CDEF-901234567899}"
+      DTS:From="Package\Generate ESG Reports"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1"
+      DTS:To="Package\Export Regulatory Reports" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

@@ -1,0 +1,370 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="ENERGY-SERVER"
+  DTS:CreatorName="ENERGY\SSISUser"
+  DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345678}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Customer_Analytics"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{G7H8I9J0-K1L2-3456-ABCD-789012345678}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[CIS_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345679}"
+      DTS:ObjectName="CIS_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=CIS-SERVER;Initial Catalog=CustomerInformation;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[EnergyDW_Destination]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345680}"
+      DTS:ObjectName="EnergyDW_Destination">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=EnergyUtilitiesDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345681}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="AnalysisDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345682}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="CustomersProcessed">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Extract Customer Usage Data"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract and analyze customer energy usage patterns"
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345683}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Customer Usage Data"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Customer Usage Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    c.CustomerID,
+    c.AccountNumber,
+    c.CustomerType,
+    c.RateClass,
+    c.ServiceAddress,
+    c.ZipCode,
+    m.MeterID,
+    m.MeterType,
+    u.ReadingDate,
+    u.KWH_Usage,
+    u.KW_Demand,
+    u.PowerFactor,
+    u.BillingAmount,
+    b.BillDate,
+    b.DueDate,
+    b.PaymentDate,
+    CASE 
+        WHEN c.CustomerType = 'RESIDENTIAL' THEN
+            CASE 
+                WHEN u.KWH_Usage < 500 THEN 'LOW_USER'
+                WHEN u.KWH_Usage < 1500 THEN 'AVERAGE_USER'
+                ELSE 'HIGH_USER'
+            END
+        WHEN c.CustomerType = 'COMMERCIAL' THEN
+            CASE 
+                WHEN u.KWH_Usage < 5000 THEN 'SMALL_BUSINESS'
+                WHEN u.KWH_Usage < 50000 THEN 'MEDIUM_BUSINESS'
+                ELSE 'LARGE_BUSINESS'
+            END
+        ELSE 'INDUSTRIAL'
+    END as UsageCategory,
+    LAG(u.KWH_Usage, 1) OVER (PARTITION BY c.CustomerID ORDER BY u.ReadingDate) as PreviousUsage,
+    AVG(u.KWH_Usage) OVER (PARTITION BY c.CustomerID ORDER BY u.ReadingDate ROWS BETWEEN 11 PRECEDING AND CURRENT ROW) as MovingAvg12Month
+FROM Customers c
+INNER JOIN Meters m ON c.CustomerID = m.CustomerID
+INNER JOIN Usage u ON m.MeterID = u.MeterID
+LEFT JOIN Bills b ON c.CustomerID = b.CustomerID AND MONTH(u.ReadingDate) = MONTH(b.BillDate)
+WHERE u.ReadingDate >= DATEADD(MONTH, -13, GETDATE())
+ORDER BY c.CustomerID, u.ReadingDate</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[CIS_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[CIS_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate customer analytics metrics"
+              name="Calculate Customer Metrics"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Usage trend indicator"
+                  expressionType="Notify"
+                  name="UsageTrend">PreviousUsage > 0 ? (KWH_Usage - PreviousUsage) / PreviousUsage : 0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Seasonal usage variance"
+                  expressionType="Notify"
+                  name="SeasonalVariance">MovingAvg12Month > 0 ? ABS(KWH_Usage - MovingAvg12Month) / MovingAvg12Month : 0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Payment behavior score"
+                  expressionType="Notify"
+                  name="PaymentScore">PaymentDate <= DueDate ? 100 : (PaymentDate <= DATEADD(DAY, 30, DueDate) ? 75 : 50)</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Energy efficiency rating"
+                  expressionType="Notify"
+                  name="EfficiencyRating">CustomerType == "RESIDENTIAL" ? (KWH_Usage < 800 ? "EFFICIENT" : (KWH_Usage < 1200 ? "AVERAGE" : "INEFFICIENT")) : "N/A"</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Conservation program eligibility"
+                  expressionType="Notify"
+                  name="ConservationEligible">UsageTrend > 0.1 || SeasonalVariance > 0.2 ? "YES" : "NO"</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.ConditionalSplit"
+              contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Route customers based on analytics results"
+              name="Customer Segmentation"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Default output name"
+                  name="DefaultOutputName">Standard Customers</property>
+              </properties>
+              <outputs>
+                <output
+                  refId="3"
+                  name="High Usage Customers"
+                  exclusionGroup="1"
+                  synchronousInputId="3">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for high usage customers"
+                      name="Expression">UsageCategory == "HIGH_USER" || UsageCategory == "LARGE_BUSINESS"</property>
+                  </properties>
+                </output>
+                <output
+                  refId="4"
+                  name="Conservation Candidates"
+                  exclusionGroup="1"
+                  synchronousInputId="3">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for conservation program candidates"
+                      name="Expression">ConservationEligible == "YES"</property>
+                  </properties>
+                </output>
+                <output
+                  refId="5"
+                  name="Payment Risk Customers"
+                  exclusionGroup="1"
+                  synchronousInputId="3">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for payment risk customers"
+                      name="Expression">PaymentScore < 75</property>
+                  </properties>
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="4"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Customer Analytics Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[fact].[CustomerAnalytics]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="4"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="5"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="High Usage Alerts"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[alerts].[HighUsageCustomers]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="5"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="6"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Conservation Program Candidates"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[programs].[ConservationCandidates]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="6"
+                  connectionManagerID="Package.ConnectionManagers[EnergyDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[EnergyDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Customer Usage Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Customer Metrics Output"
+              startId="2" />
+            <path
+              refId="3"
+              endId="4"
+              name="Standard Customers"
+              startId="3" />
+            <path
+              refId="4"
+              endId="5"
+              name="High Usage Customers"
+              startId="3" />
+            <path
+              refId="5"
+              endId="6"
+              name="Conservation Candidates"
+              startId="3" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Generate Customer Insights"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Generate customer insights and recommendations"
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345684}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Generate Customer Insights"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{G7H8I9J0-K1L2-3456-ABCD-789012345680}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[GenerateCustomerInsights]" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{G7H8I9J0-K1L2-3456-ABCD-789012345685}"
+      DTS:From="Package\Extract Customer Usage Data"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Generate Customer Insights" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

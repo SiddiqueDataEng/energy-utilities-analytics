@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Development</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{E1F2G3H4-I5J6-K7L8-M9N0-OPQRSTUVWXYZ}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Energy_Utilities_Analytics</RootNamespace>
+    <AssemblyName>Energy_Utilities_Analytics</AssemblyName>
+    <Name>Energy_Utilities_Analytics</Name>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <ProtectionLevel>EncryptSensitiveWithUserKey</ProtectionLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Development|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Packages\" />
+    <Folder Include="Scripts\" />
+    <Folder Include="Config\" />
+    <Folder Include="Data\" />
+    <Folder Include="Monitoring\" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectParameter Include="Project.params">
+      <Name>Project.params</Name>
+    </ProjectParameter>
+  </ItemGroup>
+  <ItemGroup>
+    <Package Include="Packages\Extract_Smart_Meter_Data.dtsx">
+      <Name>Extract_Smart_Meter_Data.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789012}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Extract_Grid_Operations.dtsx">
+      <Name>Extract_Grid_Operations.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{B2C3D4E5-F6G7-8901-BCDE-234567890123}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Extract_Weather_Data.dtsx">
+      <Name>Extract_Weather_Data.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{C3D4E5F6-G7H8-9012-CDEF-345678901234}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Extract_Market_Data.dtsx">
+      <Name>Extract_Market_Data.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{D4E5F6G7-H8I9-0123-DEFA-456789012345}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Demand_Forecasting.dtsx">
+      <Name>Demand_Forecasting.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{E5F6G7H8-I9J0-1234-EFAB-567890123456}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Grid_Optimization.dtsx">
+      <Name>Grid_Optimization.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{F6G7H8I9-J0K1-2345-FABC-678901234567}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Customer_Analytics.dtsx">
+      <Name>Customer_Analytics.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{G7H8I9J0-K1L2-3456-ABCD-789012345678}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Renewable_Integration.dtsx">
+      <Name>Renewable_Integration.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{H8I9J0K1-L2M3-4567-BCDE-890123456789}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Sustainability_Reporting.dtsx">
+      <Name>Sustainability_Reporting.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{I9J0K1L2-M3N4-5678-CDEF-901234567890}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\Master_Energy_Orchestrator.dtsx">
+      <Name>Master_Energy_Orchestrator.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{J0K1L2M3-N4O5-6789-DEFA-012345678901}</SSIS:Property>
+    </Package>
+  </ItemGroup>
+</Project>
